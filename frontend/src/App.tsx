@@ -1,3 +1,5 @@
+import { ThemeToggle } from '@/components/ThemeToggle'
+
 export function App() {
   return (
     <main className="p-5">
@@ -5,6 +7,7 @@ export function App() {
       <p className="mt-1 text-sm text-muted-foreground">
         Find the safest route for your load and the weather ahead.
       </p>
+      <ThemeToggle />
     </main>
   )
 }
