@@ -1,0 +1,24 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+/frontend/dist/
+*.tsbuildinfo
+
+# Tooling
+.vercel/
+.DS_Store
+
+# Agent instructions stay local
+CLAUDE.md
+AGENTS.md
