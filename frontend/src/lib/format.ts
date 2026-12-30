@@ -26,8 +26,12 @@ export function formatPounds(pounds: number): string {
 }
 
 /** For example "Thu 4:30 PM", in the viewer's time zone. */
-export function formatEta(iso: string): string {
-  return timeFormat.format(new Date(iso))
+export function formatEta(time: string | Date): string {
+  return timeFormat.format(new Date(time))
+}
+
+export function hoursAfter(start: Date, hours: number): Date {
+  return new Date(start.getTime() + hours * 60 * 60 * 1000)
 }
 
 /** For example "Dec 31, 4:30 PM", in the viewer's time zone. */
