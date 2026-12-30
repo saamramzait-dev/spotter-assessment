@@ -1,0 +1,103 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import '@fontsource-variable/geist';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: 'Geist Variable', sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Risk colours live in lib/risk.ts and map colours in components/map/map-style.ts. */
+:root {
+  color-scheme: light;
+  --background: #eef5f3;
+  --foreground: #062a33;
+  --card: #ffffff;
+  --card-foreground: #062a33;
+  --popover: #ffffff;
+  --popover-foreground: #062a33;
+  --primary: #0b5563;
+  --primary-foreground: #ffffff;
+  --secondary: #dcebe8;
+  --secondary-foreground: #062a33;
+  --muted: #e8f1ef;
+  --muted-foreground: #45656b;
+  --accent: #d9ebe7;
+  --accent-foreground: #062a33;
+  --destructive: #b3202c;
+  --border: rgb(6 42 51 / 14%);
+  --input: rgb(6 42 51 / 24%);
+  --ring: #0b5563;
+  --brand: #f0506a;
+  --radius: 0.625rem;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #04141a;
+  --foreground: #e8f5f2;
+  --card: #08212a;
+  --card-foreground: #e8f5f2;
+  --popover: #0b2a35;
+  --popover-foreground: #e8f5f2;
+  --primary: #8ee6cf;
+  --primary-foreground: #04231f;
+  --secondary: #103642;
+  --secondary-foreground: #e8f5f2;
+  --muted: #0e2f3a;
+  --muted-foreground: #93b5b8;
+  --accent: #14414e;
+  --accent-foreground: #e8f5f2;
+  --destructive: #ff8585;
+  --border: rgb(191 227 220 / 13%);
+  --input: rgb(191 227 220 / 22%);
+  --ring: #8ee6cf;
+  --brand: #f0506a;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    /* On phones the map stays at the top, so keep focused fields clear of it. */
+    scroll-padding-top: 40dvh;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
