@@ -1,0 +1,33 @@
+[project]
+name = "weather-aware-routing-api"
+version = "0.1.0"
+description = "Truck routing scored against forecast weather"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "django>=6.1.4",
+    "djangorestframework>=3.18.3",
+    "httpx>=0.29.0",
+    "python-dotenv>=1.2.5",
+]
+
+[tool.vercel]
+entrypoint = "config.wsgi:application"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.test_settings"
+testpaths = ["routing/tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "ANN"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-django>=4.14.0",
+    "respx>=0.23.1",
+    "ruff>=0.17.8",
+]
