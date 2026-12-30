@@ -106,9 +106,9 @@ export function App() {
         <div className="space-y-5 lg:pointer-events-auto lg:max-h-full lg:w-[400px] lg:overflow-y-auto lg:rounded-2xl lg:border lg:bg-card lg:p-5 lg:shadow-2xl lg:shadow-black/15 dark:lg:shadow-black/40">
           <header className="flex items-start justify-between gap-3">
             <div>
-              <h1 className="text-lg font-semibold tracking-tight">Weather-Aware Truck Routing</h1>
+              <h1 className="text-xl font-semibold tracking-tight">Haulcast</h1>
               <p className="mt-1 text-sm text-muted-foreground">
-                Find the safest route for your load and the weather ahead.
+                Weather-aware truck routing for your load and schedule.
               </p>
             </div>
             <ThemeToggle />
