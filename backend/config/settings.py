@@ -49,7 +49,7 @@ REST_FRAMEWORK = {
     "UNAUTHENTICATED_USER": None,
     # Per visitor, so that nobody uses up the shared free quota.
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
-    "DEFAULT_THROTTLE_RATES": {},
+    "DEFAULT_THROTTLE_RATES": {"places": "90/min"},
     "EXCEPTION_HANDLER": "routing.exception_handler.handle_exception",
 }
 
