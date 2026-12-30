@@ -27,6 +27,8 @@ ALLOWED_HOSTS = ["localhost", "127.0.0.1", ".vercel.app"]
 INSTALLED_APPS = ["rest_framework", "routing"]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # The heatmap's 48 hours of weather shrink to a fraction of their size.
+    "django.middleware.gzip.GZipMiddleware",
     "django.middleware.common.CommonMiddleware",
 ]
 ROOT_URLCONF = "config.urls"
@@ -49,7 +51,11 @@ REST_FRAMEWORK = {
     "UNAUTHENTICATED_USER": None,
     # Per visitor. One trip uses up to eight routing requests from the shared free quota.
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
-    "DEFAULT_THROTTLE_RATES": {"trip-plan": "10/min", "places": "90/min"},
+    "DEFAULT_THROTTLE_RATES": {
+        "trip-plan": "10/min",
+        "corridor-weather": "10/min",
+        "places": "90/min",
+    },
     "EXCEPTION_HANDLER": "routing.exception_handler.handle_exception",
 }
 

@@ -7,6 +7,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from .clients.places import Place
+from .corridor_weather import CorridorWeather
 from .domain.geometry import simplify
 from .domain.models import Checkpoint, Coordinate, RiskLevel
 from .trip_planner import PlannedRoute, TripPlan, TripRequest
@@ -15,6 +16,8 @@ MAX_LOAD_LB = 80_000
 # Forecasts reach 16 days ahead; the rest is left for the drive itself.
 MAX_DAYS_AHEAD = 12
 INTERVAL_CHOICES = (10, 25, 50)
+# Three coast-to-coast routes with a checkpoint every 10 miles stay well below this.
+MAX_CORRIDOR_POSITIONS = 2_000
 # About 300 yards: invisible on the map, and far less to send and draw.
 LINE_TOLERANCE_DEGREES = 0.003
 
@@ -70,6 +73,19 @@ class TripRequestSerializer(DepartureSerializer):
         )
 
 
+class CorridorRequestSerializer(DepartureSerializer):
+    positions = serializers.ListField(
+        child=serializers.ListField(child=serializers.FloatField(), min_length=2, max_length=2),
+        min_length=2,
+        max_length=MAX_CORRIDOR_POSITIONS,
+    )
+
+    def validate_positions(self, value: list[list[float]]) -> list[Coordinate]:
+        if not all(-180 <= lon <= -50 and 10 <= lat <= 75 for lon, lat in value):
+            raise serializers.ValidationError("Every position must be in North America.")
+        return [_coordinate(position) for position in value]
+
+
 def place_to_json(place: Place) -> dict[str, Any]:
     return {"id": place.id, "name": place.name, "position": _lon_lat(place.position)}
 
@@ -85,6 +101,30 @@ def plan_to_json(plan: TripPlan, origin: dict, destination: dict) -> dict[str, A
         "recommendation_reason": plan.reason,
         "routes_incomplete": not plan.is_complete,
         "routes": routes,
+    }
+
+
+def corridor_to_json(corridor: CorridorWeather) -> dict[str, Any]:
+    """Weather is sent as one list per hour, in the order of `cells`, to keep it small."""
+    grid, hours = corridor.grid, corridor.hours
+    return {
+        "grid": {
+            "south_west": [grid.south_west.lon, grid.south_west.lat],
+            "lon_step": grid.lon_step,
+            "lat_step": grid.lat_step,
+            "columns": grid.columns,
+            "rows": grid.rows,
+            "reach_miles": grid.reach_miles,
+            "cells": grid.cells,
+        },
+        "wind_mph": [[round(item.wind_mph, 1) for item in hour.weather] for hour in hours],
+        "rain_in_per_hr": [
+            [round(item.rain_in_per_hr, 3) for item in hour.weather] for hour in hours
+        ],
+        "snow_in_per_hr": [
+            [round(item.snow_in_per_hr, 2) for item in hour.weather] for hour in hours
+        ],
+        "risk_rank": [[int(risk) for risk in hour.risk] for hour in hours],
     }
 
 
