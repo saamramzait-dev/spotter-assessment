@@ -1,13 +1,17 @@
 import { lazy, Suspense, useState } from 'react'
 import { useTripPlan } from '@/api/trips'
+import { useCorridorForecast } from '@/api/weather'
 import { CheckpointDock } from '@/components/checkpoint-dock/CheckpointDock'
 import { ErrorMessage } from '@/components/ErrorMessage'
+import { ForecastPanel } from '@/components/forecast/ForecastPanel'
 import { ResultsSkeleton } from '@/components/route-results/ResultsSkeleton'
 import { RouteResults } from '@/components/route-results/RouteResults'
 import { TripForm } from '@/components/trip-form/TripForm'
 import { TripSummary } from '@/components/trip-form/TripSummary'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { useIsDesktop } from '@/hooks/use-is-desktop'
 import { worstCheckpointIndex } from '@/lib/risk'
+import { useForecastStore } from '@/stores/forecast-store'
 import type { TripFormValues, TripPlan, TripRequest } from '@/types'
 
 // The map library is large, so the form appears first.
@@ -32,6 +36,8 @@ export function App() {
   const [routeId, setRouteId] = useState<string | null>(null)
   const [checkpointIndex, setCheckpointIndex] = useState(0)
   const { mutate, data: plan, variables: request, error, isPending } = useTripPlan()
+  const forecast = useCorridorForecast(plan, request)
+  const isDesktop = useIsDesktop()
 
   const route = plan?.routes.find(({ id }) => id === routeId)
 
@@ -47,11 +53,21 @@ export function App() {
       onSuccess: (result) => {
         const first = result.recommended_route_id ?? result.routes[0]?.id
         if (first) selectRoute(first, result)
+        useForecastStore.getState().restart()
         setIsEditing(false)
         window.scrollTo({ top: 0 })
       },
     })
   }
+
+  const forecastPanel = route && request && (
+    <ForecastPanel
+      departureAt={request.departureAt}
+      isLoading={forecast.isFetching && !forecast.data}
+      error={forecast.data ? null : forecast.error}
+      onRetry={() => void forecast.refetch()}
+    />
+  )
 
   return (
     <div className="lg:h-dvh lg:overflow-hidden">
@@ -59,6 +75,7 @@ export function App() {
         <Suspense fallback={null}>
           <TripMap
             plan={plan ?? null}
+            forecast={forecast.data ?? null}
             selectedRouteId={routeId}
             selectedCheckpoint={checkpointIndex}
             onSelectRoute={selectRoute}
@@ -97,6 +114,7 @@ export function App() {
             />
           )}
 
+          {!isDesktop && !isEditing && forecastPanel}
           {isPending && <ResultsSkeleton />}
           {error && request && (
             <ErrorMessage message={error.message} onRetry={() => compareRoutes(request)} />
@@ -112,7 +130,8 @@ export function App() {
         </div>
 
         {route && (
-          <div className="lg:pointer-events-auto lg:absolute lg:right-4 lg:bottom-4 lg:left-[432px]">
+          <div className="space-y-3 lg:pointer-events-auto lg:absolute lg:right-4 lg:bottom-4 lg:left-[432px]">
+            {isDesktop && forecastPanel}
             <CheckpointDock
               route={route}
               selectedIndex={checkpointIndex}

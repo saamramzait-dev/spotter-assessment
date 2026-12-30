@@ -12,9 +12,12 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { isDesktop } from '@/hooks/use-is-desktop'
 import { DURATION, gsap, prefersReducedMotion } from '@/lib/motion'
+import { truckTracker } from '@/lib/truck-position'
+import { useForecastStore } from '@/stores/forecast-store'
 import { useTheme } from '@/stores/theme-store'
-import type { TripMapProps } from '@/types'
+import type { Heatmap, TripMapProps } from '@/types'
 import { CheckpointPin } from './CheckpointPin'
+import { addHeatmap } from './heatmap-layer'
 import { MAP_STYLE_URL, paintBaseMap } from './map-style'
 import {
   addRouteLayers,
@@ -24,6 +27,7 @@ import {
   selectRoute,
   showCheckpoints,
 } from './route-layers'
+import { TruckPin } from './TruckPin'
 
 setWorkerUrl(workerUrl)
 
@@ -32,11 +36,12 @@ const USA_CENTER: [number, number] = [-97, 39.5]
 /** Room for the panels that float over the map on large screens. */
 const cameraPadding = () =>
   isDesktop()
-    ? { left: 505, right: 95, top: 90, bottom: 240 }
+    ? { left: 505, right: 95, top: 60, bottom: 370 }
     : { left: 40, right: 56, top: 64, bottom: 28 }
 
 export default function TripMap({
   plan,
+  forecast,
   selectedRouteId,
   selectedCheckpoint,
   onSelectRoute,
@@ -45,8 +50,10 @@ export default function TripMap({
   const theme = useTheme()
   const containerRef = useRef<HTMLDivElement>(null)
   const drawnRef = useRef(1)
+  const heatmapRef = useRef<Heatmap | null>(null)
   const [map, setMap] = useState<Map | null>(null)
   const [pinElement] = useState(() => document.createElement('div'))
+  const [truckElement] = useState(() => document.createElement('div'))
 
   const selectedRoute = plan?.routes.find(({ id }) => id === selectedRouteId)
   const checkpoint = selectedRoute?.checkpoints[selectedCheckpoint]
@@ -62,6 +69,10 @@ export default function TripMap({
   })
   const paint = useEffectEvent((target: Map) => {
     if (plan) paintRoutes(target, plan.routes, selectedRouteId, drawnRef.current, theme)
+  })
+  const paintWeather = useEffectEvent(() => {
+    const { hour, view } = useForecastStore.getState()
+    heatmapRef.current?.paint(hour, view, theme)
   })
   const paintBase = useEffectEvent((target: Map) => paintBaseMap(target, theme))
 
@@ -117,11 +128,53 @@ export default function TripMap({
     }
   }, [map, plan])
 
+  // The heatmap: painted now, and again whenever the slider or view changes.
+  useEffect(() => {
+    if (!map || !plan || !forecast) return
+    const heatmap = addHeatmap(
+      map,
+      forecast,
+      plan.routes.map(({ geometry }) => geometry),
+    )
+    heatmapRef.current = heatmap
+    paintWeather()
+    let frame = 0
+    const unsubscribe = useForecastStore.subscribe((state, previous) => {
+      if (state.hour === previous.hour && state.view === previous.view) return
+      // However often the slider reports, paint once per screen frame.
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => paintWeather())
+    })
+    return () => {
+      unsubscribe()
+      cancelAnimationFrame(frame)
+      heatmapRef.current = null
+      heatmap.remove()
+    }
+  }, [map, plan, forecast])
+
+  // The truck follows the slider along the selected route.
+  useEffect(() => {
+    if (!map || !selectedRoute || !forecast) return
+    const positionAt = truckTracker(selectedRoute)
+    const marker = new Marker({ element: truckElement })
+      .setLngLat(positionAt(useForecastStore.getState().hour))
+      .addTo(map)
+    const unsubscribe = useForecastStore.subscribe(({ hour }) => {
+      marker.setLngLat(positionAt(hour))
+    })
+    return () => {
+      unsubscribe()
+      marker.remove()
+    }
+  }, [map, selectedRoute, forecast, truckElement])
+
   // The theme changed: new colours only, nothing moves or redraws.
   useEffect(() => {
     if (!map) return
     paintBaseMap(map, theme)
     paint(map)
+    paintWeather()
   }, [map, theme])
 
   // A route was chosen: colour it, glide to it and bring in its checkpoints.
@@ -173,6 +226,7 @@ export default function TripMap({
         className="size-full"
       />
       {checkpoint && createPortal(<CheckpointPin checkpoint={checkpoint} />, pinElement)}
+      {createPortal(<TruckPin />, truckElement)}
     </>
   )
 }

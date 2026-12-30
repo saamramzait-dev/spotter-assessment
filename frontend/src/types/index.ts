@@ -158,6 +158,7 @@ export type MapPalette = Record<
 >
 export type TripMapProps = {
   plan: TripPlan | null
+  forecast: CorridorForecast | null
   selectedRouteId: string | null
   selectedCheckpoint: number
   onSelectRoute: (id: string) => void
