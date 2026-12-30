@@ -118,7 +118,11 @@ export type TripFormProps = {
   onChange: (values: TripFormValues) => void
   onSubmit: (request: TripRequest) => void
   isPending: boolean
+  /** Missing until there are results to go back to. */
+  onBack: (() => void) | undefined
 }
+/** A search as sent, with the form as it was filled in. */
+export type TripSearch = { request: TripRequest; values: TripFormValues }
 export type FormFieldProps = {
   id: string
   label: string

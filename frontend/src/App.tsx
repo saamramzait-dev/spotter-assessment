@@ -13,7 +13,7 @@ import { useIsDesktop } from '@/hooks/use-is-desktop'
 import { driveHours, hoursToForecast } from '@/lib/forecast-hours'
 import { worstCheckpointIndex } from '@/lib/risk'
 import { useForecastStore } from '@/stores/forecast-store'
-import type { TripFormValues, TripPlan, TripRequest } from '@/types'
+import type { TripFormValues, TripPlan, TripSearch } from '@/types'
 
 // The map library is large, so the form appears first.
 const TripMap = lazy(() => import('@/components/map/TripMap'))
@@ -36,7 +36,12 @@ export function App() {
   const [isEditing, setIsEditing] = useState(true)
   const [routeId, setRouteId] = useState<string | null>(null)
   const [checkpointIndex, setCheckpointIndex] = useState(0)
-  const { mutate, data: plan, variables: request, error, isPending } = useTripPlan()
+  const [lastSearch, setLastSearch] = useState<TripSearch | null>(null)
+  /** The last search that worked. It stays until another one does. */
+  const [results, setResults] = useState<(TripSearch & { plan: TripPlan }) | null>(null)
+  const { mutate, reset, error, isPending } = useTripPlan()
+  const plan = results?.plan
+  const request = results?.request
   const forecast = useCorridorForecast(plan, request)
   const isDesktop = useIsDesktop()
 
@@ -49,16 +54,26 @@ export function App() {
     setCheckpointIndex(worstCheckpointIndex(next.checkpoints))
   }
 
-  function compareRoutes(trip: TripRequest) {
-    mutate(trip, {
-      onSuccess: (result) => {
-        const first = result.recommended_route_id ?? result.routes[0]?.id
-        if (first) selectRoute(first, result)
+  function compareRoutes(search: TripSearch) {
+    setLastSearch(search)
+    mutate(search.request, {
+      onSuccess: (found) => {
+        setResults({ ...search, plan: found })
+        const first = found.recommended_route_id ?? found.routes[0]?.id
+        if (first) selectRoute(first, found)
         useForecastStore.getState().restart()
         setIsEditing(false)
         window.scrollTo({ top: 0 })
       },
     })
+  }
+
+  /** Leave the form as if it was never opened. Also gives up on a search that is still running. */
+  function backToResults() {
+    if (!results) return
+    reset()
+    setValues(results.values)
+    setIsEditing(false)
   }
 
   const forecastPanel = plan && route && request && (
@@ -112,22 +127,23 @@ export function App() {
             <TripForm
               values={values}
               onChange={setValues}
-              onSubmit={compareRoutes}
+              onSubmit={(request) => compareRoutes({ request, values })}
               isPending={isPending}
+              onBack={results ? backToResults : undefined}
             />
           )}
 
           {!isDesktop && !isEditing && forecastPanel}
           {isPending && <ResultsSkeleton />}
-          {error && request && (
-            <ErrorMessage message={error.message} onRetry={() => compareRoutes(request)} />
+          {error && lastSearch && (
+            <ErrorMessage message={error.message} onRetry={() => compareRoutes(lastSearch)} />
           )}
-          {!isEditing && plan && request && routeId && (
+          {!isEditing && !isPending && results && routeId && (
             <RouteResults
-              plan={plan}
+              plan={results.plan}
               selectedRouteId={routeId}
               onSelectRoute={selectRoute}
-              onRetry={() => compareRoutes(request)}
+              onRetry={() => compareRoutes(results)}
             />
           )}
         </div>
