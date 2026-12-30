@@ -5,7 +5,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .clients.places import search_places
-from .serializers import place_to_json
+from .serializers import TripRequestSerializer, place_to_json, plan_to_json
+from .trip_planner import plan_trip
 
 MIN_SEARCH_LENGTH = 3
 PLACES_CACHE_SECONDS = 24 * 60 * 60
@@ -29,3 +30,14 @@ class PlacesView(APIView):
             PLACES_CACHE_SECONDS,
         )
         return Response({"places": [place_to_json(place) for place in places]})
+
+
+class TripPlanView(APIView):
+    throttle_scope = "trip-plan"
+
+    def post(self, request: Request) -> Response:
+        serializer = TripRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        plan = plan_trip(serializer.to_trip())
+        data = serializer.validated_data
+        return Response(plan_to_json(plan, data["origin"], data["destination"]))
