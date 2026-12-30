@@ -58,6 +58,8 @@ export type HeatmapShape = {
   weights: Float32Array
   fades: Float32Array
 }
+/** `heading` is in degrees clockwise from north. */
+export type TruckPlace = { position: LonLat; heading: number }
 export type WeatherScale = {
   label: string
   /** Values at the five evenly spaced stops of the scale. */

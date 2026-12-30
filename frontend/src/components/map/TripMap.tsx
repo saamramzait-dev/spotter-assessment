@@ -156,13 +156,20 @@ export default function TripMap({
   // The truck follows the slider along the selected route.
   useEffect(() => {
     if (!map || !selectedRoute || !forecast) return
-    const positionAt = truckTracker(selectedRoute)
-    const marker = new Marker({ element: truckElement })
-      .setLngLat(positionAt(useForecastStore.getState().hour))
-      .addTo(map)
-    const unsubscribe = useForecastStore.subscribe(({ hour }) => {
-      marker.setLngLat(positionAt(hour))
+    const placeAt = truckTracker(selectedRoute)
+    const marker = new Marker({
+      element: truckElement,
+      rotationAlignment: 'map',
+      // Above the checkpoint label, which is added again whenever it moves.
+      className: 'z-1',
     })
+    const move = ({ hour }: { hour: number }) => {
+      const { position, heading } = placeAt(hour)
+      marker.setLngLat(position).setRotation(heading)
+    }
+    move(useForecastStore.getState())
+    marker.addTo(map)
+    const unsubscribe = useForecastStore.subscribe(move)
     return () => {
       unsubscribe()
       marker.remove()
