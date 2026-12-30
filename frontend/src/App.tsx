@@ -10,6 +10,7 @@ import { TripForm } from '@/components/trip-form/TripForm'
 import { TripSummary } from '@/components/trip-form/TripSummary'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { useIsDesktop } from '@/hooks/use-is-desktop'
+import { driveHours, hoursToForecast } from '@/lib/forecast-hours'
 import { worstCheckpointIndex } from '@/lib/risk'
 import { useForecastStore } from '@/stores/forecast-store'
 import type { TripFormValues, TripPlan, TripRequest } from '@/types'
@@ -60,9 +61,11 @@ export function App() {
     })
   }
 
-  const forecastPanel = route && request && (
+  const forecastPanel = plan && route && request && (
     <ForecastPanel
       departureAt={request.departureAt}
+      hours={forecast.data ? forecast.data.views.risk.length - 1 : hoursToForecast(plan.routes)}
+      driveHours={driveHours(route)}
       isLoading={forecast.isFetching && !forecast.data}
       error={forecast.data ? null : forecast.error}
       onRetry={() => void forecast.refetch()}

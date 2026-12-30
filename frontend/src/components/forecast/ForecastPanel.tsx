@@ -4,14 +4,21 @@ import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { DURATION, gsap, prefersReducedMotion } from '@/lib/motion'
 import { WEATHER_SCALES, WEATHER_VIEWS } from '@/lib/weather-layers'
-import { FORECAST_HOURS, useForecastStore } from '@/stores/forecast-store'
+import { useForecastStore } from '@/stores/forecast-store'
 import type { ForecastPanelProps } from '@/types'
 import { ForecastClock } from './ForecastClock'
 import { ForecastSlider } from './ForecastSlider'
 import { WeatherLegend } from './WeatherLegend'
 
-/** Moves the heatmap through the 48 hours after departure. */
-export function ForecastPanel({ departureAt, isLoading, error, onRetry }: ForecastPanelProps) {
+/** Moves the heatmap and the truck through the drive, and through the weather after it. */
+export function ForecastPanel({
+  departureAt,
+  hours,
+  driveHours,
+  isLoading,
+  error,
+  onRetry,
+}: ForecastPanelProps) {
   const view = useForecastStore((state) => state.view)
   const setView = useForecastStore((state) => state.setView)
   const isPlaying = useForecastStore((state) => state.isPlaying)
@@ -20,24 +27,29 @@ export function ForecastPanel({ departureAt, isLoading, error, onRetry }: Foreca
   useEffect(() => {
     if (!isPlaying) return
     const { hour, setHour } = useForecastStore.getState()
-    const clock = { hour: hour >= FORECAST_HOURS ? 0 : hour }
+    // The drive is over at arrival, so playing stops there and starts again from departure.
+    const end = Math.min(driveHours, hours)
+    const clock = { hour: hour >= end ? 0 : hour }
     const tween = gsap.to(clock, {
-      hour: FORECAST_HOURS,
-      duration: DURATION.forecast * (1 - clock.hour / FORECAST_HOURS),
+      hour: end,
+      duration: DURATION.forecast * (1 - clock.hour / end),
       ease: 'none',
       // Without motion, the heatmap changes once an hour instead of flowing.
       snap: prefersReducedMotion() ? 'hour' : undefined,
       onUpdate: () => setHour(clock.hour),
-      onComplete: () => setPlaying(false),
+      onComplete: () => {
+        setHour(end)
+        setPlaying(false)
+      },
     })
     return () => {
       tween.kill()
     }
-  }, [isPlaying, setPlaying])
+  }, [isPlaying, setPlaying, driveHours, hours])
 
   return (
     <section
-      aria-label="Weather over the next 48 hours"
+      aria-label="Weather during the trip"
       aria-busy={isLoading}
       className="rounded-2xl border bg-card p-4 shadow-2xl shadow-black/15 lg:py-3 dark:shadow-black/40"
     >
@@ -63,8 +75,17 @@ export function ForecastPanel({ departureAt, isLoading, error, onRetry }: Foreca
             >
               {isPlaying ? <Pause /> : <Play />}
             </Button>
-            <ForecastClock departureAt={departureAt} isLoading={isLoading} />
-            <ForecastSlider departureAt={departureAt} disabled={isLoading} />
+            <ForecastClock
+              departureAt={departureAt}
+              driveHours={driveHours}
+              isLoading={isLoading}
+            />
+            <ForecastSlider
+              departureAt={departureAt}
+              hours={hours}
+              driveHours={driveHours}
+              disabled={isLoading}
+            />
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3 lg:mt-2">
             <ToggleGroup
