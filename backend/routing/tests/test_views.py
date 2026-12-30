@@ -303,6 +303,7 @@ def corridor(**changes: Any) -> dict[str, Any]:  # noqa: ANN401
     return {
         "departure_at": (timezone.now() + timedelta(hours=2)).isoformat(),
         "load_weight_lb": 42_000,
+        "hours": 48,
         "positions": [[-105.0, 40.0], [-104.5, 40.0], [-104.0, 40.0]],
         **changes,
     }
@@ -352,9 +353,33 @@ def test_corridor_weather_starts_at_departure(client: Client) -> None:
     assert [hour[0] for hour in wind] == pytest.approx(list(range(49)))
 
 
+@respx.mock
+def test_corridor_weather_covers_a_drive_longer_than_48_hours(client: Client) -> None:
+    respx.get(FORECAST_URL).mock(side_effect=forecast(lambda _: 5))
+
+    assert len(post_corridor(client, corridor(hours=54)).json()["risk_rank"]) == 55
+
+
+@respx.mock
+def test_corridor_weather_stops_where_the_forecast_ends(client: Client) -> None:
+    # The mocked forecast covers 96 hours from midnight, so 96 hours from now is too far.
+    respx.get(FORECAST_URL).mock(side_effect=forecast(lambda _: 5))
+    departure = timezone.now() + timedelta(hours=2)
+    midnight = departure.replace(hour=0, minute=0, second=0, microsecond=0)
+    if departure.date() != timezone.now().date():
+        midnight -= timedelta(days=1)
+    available = int((midnight + timedelta(hours=95) - departure).total_seconds() // 3600)
+
+    body = corridor(hours=96, departure_at=departure.isoformat())
+
+    assert len(post_corridor(client, body).json()["risk_rank"]) == available + 1
+
+
 @pytest.mark.parametrize(
     ("changes", "message"),
     [
+        ({"hours": 47}, "greater than or equal to 48"),
+        ({"hours": 97}, "less than or equal to 96"),
         ({"positions": [[-105, 40]]}, "at least 2"),
         ({"positions": [[-105, 40]] * 2001}, "no more than 2000"),
         ({"positions": [[-105, 40], [10, 50]]}, "North America"),
