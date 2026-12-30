@@ -101,3 +101,33 @@
     cursor: pointer;
   }
 }
+
+/* MapLibre controls, recoloured to match the panels. `:root` outranks its own stylesheet, which loads later. */
+:root .maplibregl-map {
+  font: inherit;
+}
+:root .maplibregl-ctrl-group:not(:empty) {
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--border);
+}
+:root .maplibregl-ctrl-group button + button {
+  border-top-color: var(--border);
+}
+.dark .maplibregl-ctrl button .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+:root .maplibregl-ctrl-attrib,
+:root .maplibregl-ctrl-attrib.maplibregl-compact {
+  background: var(--card);
+  color: var(--muted-foreground);
+}
+:root .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+.dark .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+/* The "use two fingers" hint on phones. */
+:root .maplibregl-cooperative-gesture-screen {
+  background: rgb(4 20 26 / 80%);
+}
