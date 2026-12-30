@@ -11,6 +11,8 @@
 | Risk uses sustained wind; gusts are shown only | The brief says "wind", not "gusts". |
 | Risk bands are continuous (34.5 mph is Moderate) | The brief's whole-number ranges leave gaps. |
 | A checkpoint covers the road halfway to its neighbours | Turns point forecasts into miles at each risk level. |
+| MapLibre with OpenFreeMap tiles | Free, no key, and drawn on the graphics card for smooth motion. |
+| Light and dark themes, following the device until the driver picks | Light reads better in daylight, dark at night. |
 | Arrival times are driving time only, without rest stops | The brief doesn't mention breaks. US rules require 10 hours off after 11 hours of driving, so long trips really take longer. The screen says so. |
 | Road weight limits use the load plus 35,000 lb | A typical empty tractor and trailer. The risk rules use the load alone, as the brief describes. |
 | Long trips find alternatives through interstate cities | The routing service only offers its own alternatives up to 100 km. Results that repeat another route, double back or take over 1.5 times as long are dropped. |
@@ -21,3 +23,5 @@
 | Rain and snow use the hour that contains the arrival; wind is interpolated | The forecast gives rain and snow as hourly totals and wind as a reading on the hour. |
 | Very long trips may share a forecast point between neighbouring checkpoints | Open-Meteo allows 600 locations a minute. Each checkpoint keeps its own arrival time. |
 | Departures up to 12 days ahead, US places only | Forecasts reach 16 days, which leaves room for the drive. |
+| Zustand holds the theme only | The map and panels all need it; trip state is used in one place. |
+| Animations stay within about one second and respect "reduce motion" | They should explain a change, not delay the driver. |
