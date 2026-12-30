@@ -26,7 +26,7 @@ pnpm dev
 
 ```bash
 cd backend && uv run ruff check . && uv run pytest
-cd frontend && pnpm lint && pnpm build
+cd frontend && pnpm lint && pnpm test && pnpm build
 ```
 
 ## How a trip is planned
