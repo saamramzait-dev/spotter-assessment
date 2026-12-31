@@ -36,11 +36,11 @@ const USA_CENTER: [number, number] = [-97, 39.5]
 const NARROW_DESKTOP = 1280
 
 /** Room for the panels that float over the map on large screens. */
-const cameraPadding = () =>
+const cameraPadding = (isPanelCollapsed: boolean) =>
   isDesktop()
     ? {
         left: 95,
-        right: 505,
+        right: isPanelCollapsed ? 95 : 505,
         top: 60,
         // The checkpoint panel needs a second row on narrower screens.
         bottom: window.innerWidth < NARROW_DESKTOP ? 450 : 370,
@@ -52,6 +52,7 @@ export default function TripMap({
   forecast,
   selectedRouteId,
   selectedCheckpoint,
+  isPanelCollapsed,
   onSelectRoute,
   onSelectCheckpoint,
 }: TripMapProps) {
@@ -197,20 +198,11 @@ export default function TripMap({
     paintWeather()
   }, [map, theme])
 
-  // A route was chosen: colour it, glide to it and bring in its checkpoints.
+  // A route was chosen: colour it and bring in its checkpoints.
   useEffect(() => {
     if (!map || !selectedRoute) return
     selectRoute(map, selectedRoute)
     paint(map)
-
-    const bounds = new LngLatBounds()
-    selectedRoute.geometry.forEach((position) => bounds.extend(position))
-    map.fitBounds(bounds, {
-      padding: cameraPadding(),
-      duration: DURATION.draw * 1000,
-      easing: easeInOut,
-      linear: true,
-    })
 
     if (prefersReducedMotion()) {
       fadeCheckpoints(map, 1)
@@ -229,6 +221,19 @@ export default function TripMap({
       tween.kill()
     }
   }, [map, selectedRoute])
+
+  // Glide to the chosen route, and again when the panel gives or takes space.
+  useEffect(() => {
+    if (!map || !selectedRoute) return
+    const bounds = new LngLatBounds()
+    selectedRoute.geometry.forEach((position) => bounds.extend(position))
+    map.fitBounds(bounds, {
+      padding: cameraPadding(isPanelCollapsed),
+      duration: DURATION.draw * 1000,
+      easing: easeInOut,
+      linear: true,
+    })
+  }, [map, selectedRoute, isPanelCollapsed])
 
   // Move the pin to the chosen checkpoint.
   useEffect(() => {

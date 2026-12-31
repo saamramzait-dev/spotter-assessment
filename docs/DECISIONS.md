@@ -32,3 +32,6 @@
 | The heatmap is smoothed between forecast points; checkpoints decide the risk | It shows where weather is moving. Exact values at arrival time come from the checkpoints. |
 | The heatmap shows one hour everywhere; checkpoints show each arrival time | The two only match where the truck is at that hour, so a truck marker shows that place. |
 | Risk is the default heatmap view, with wind, rain and snow beside it | Risk answers the driver's question. The others explain it, and still show something on calm days. |
+| Indigo and cool greys around the map | None of them is a risk colour, so green, yellow, orange, red and purple always mean risk. |
+| The trip panel collapses to one bar on large screens | It gives the map the space when the driver is watching the weather. |
+| No list of earlier searches | An old forecast could mislead a driver. The last search is one click away while planning. |
