@@ -21,12 +21,12 @@ export function CheckpointDock({ route, selectedIndex, onSelect }: CheckpointDoc
   useGSAP(
     () => {
       if (prefersReducedMotion()) return
-      gsap.from('[data-bar]', {
-        scaleY: 0,
-        transformOrigin: 'bottom',
-        duration: DURATION.quick,
-        stagger: { amount: 0.4 },
-      })
+      // One sweep over the whole strip: long routes have hundreds of bars.
+      gsap.fromTo(
+        '[data-bars]',
+        { clipPath: 'inset(0% 100% 0% 0%)' },
+        { clipPath: 'inset(0% 0% 0% 0%)', duration: DURATION.base, clearProps: 'clipPath' },
+      )
     },
     { scope: stripRef, dependencies: [route] },
   )
@@ -85,6 +85,7 @@ export function CheckpointDock({ route, selectedIndex, onSelect }: CheckpointDoc
       <div ref={stripRef} className="relative mt-3 overflow-x-auto pb-1">
         <ToggleGroup.Root
           type="single"
+          data-bars
           aria-label="Checkpoints"
           value={String(selectedIndex)}
           onValueChange={(value) => value && onSelect(Number(value))}
@@ -100,7 +101,6 @@ export function CheckpointDock({ route, selectedIndex, onSelect }: CheckpointDoc
                 className="group flex h-full min-w-2.5 flex-1 items-end rounded-sm px-px outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[state=on]:bg-accent"
               >
                 <span
-                  data-bar
                   className={cn(
                     'w-full rounded-[3px]',
                     'opacity-65 group-hover:opacity-100 group-data-[state=on]:opacity-100',

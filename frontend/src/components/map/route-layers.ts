@@ -40,7 +40,10 @@ export function addRouteLayers(map: Map, routes: RouteOption[]): void {
     id: CHECKPOINTS,
     type: 'circle',
     source: CHECKPOINTS,
-    paint: { 'circle-stroke-width': 0, 'circle-radius': 0 },
+    paint: {
+      'circle-stroke-width': 2,
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 2.5, 8, 6],
+    },
   })
 }
 
@@ -95,19 +98,10 @@ export function selectRoute(map: Map, route: RouteOption): void {
   })
 }
 
-/** Show the first `count` checkpoints. */
-export function showCheckpoints(map: Map, count: number): void {
-  const shown = (size: number): ExpressionSpecification => ['case', ['<', ['get', 'index'], count], size, 0]
-  map.setPaintProperty(CHECKPOINTS, 'circle-stroke-width', shown(2))
-  map.setPaintProperty(CHECKPOINTS, 'circle-radius', [
-    'interpolate',
-    ['linear'],
-    ['zoom'],
-    4,
-    shown(2.5),
-    8,
-    shown(6),
-  ])
+/** One value for every checkpoint, so fading them in never slows the map down. */
+export function fadeCheckpoints(map: Map, opacity: number): void {
+  map.setPaintProperty(CHECKPOINTS, 'circle-opacity', opacity)
+  map.setPaintProperty(CHECKPOINTS, 'circle-stroke-opacity', opacity)
 }
 
 /** What the pointer is over: a checkpoint first, otherwise a route. */

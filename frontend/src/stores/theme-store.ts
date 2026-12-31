@@ -5,7 +5,7 @@ import type { Theme, ThemeState } from '@/types'
 
 /** Also read by the script in index.html that sets the theme before the first paint. */
 const STORAGE_KEY = 'theme'
-const BROWSER_BAR_COLORS: Record<Theme, string> = { light: '#eef5f3', dark: '#04141a' }
+const BROWSER_BAR_COLORS: Record<Theme, string> = { light: '#f4f6fb', dark: '#0a0e1f' }
 
 const deviceQuery = window.matchMedia('(prefers-color-scheme: dark)')
 const deviceTheme = (): Theme => (deviceQuery.matches ? 'dark' : 'light')

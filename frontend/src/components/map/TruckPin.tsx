@@ -21,7 +21,7 @@ export function TruckPin() {
       {/* Mirrors */}
       <path d="M2.5 9.5h3M24.5 9.5h3" className="stroke-foreground" strokeWidth="2.2" strokeLinecap="round" />
       {/* Windscreen and roof */}
-      <path d="M8.2 9.2Q15 5.6 21.8 9.2L20.6 13Q15 10.8 9.4 13Z" fill="#0b2a35" />
+      <path d="M8.2 9.2Q15 5.6 21.8 9.2L20.6 13Q15 10.8 9.4 13Z" fill="#141a38" />
       <rect x="9.5" y="14.5" width="11" height="5" rx="1.5" fill="#fff" opacity="0.28" />
       {/* Headlights */}
       <path d="M9 4.4h2.4M18.6 4.4H21" stroke="#ffe7a3" strokeWidth="1.8" strokeLinecap="round" />
