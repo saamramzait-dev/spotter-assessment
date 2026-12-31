@@ -33,11 +33,18 @@ import { TruckPin } from './TruckPin'
 setWorkerUrl(workerUrl)
 
 const USA_CENTER: [number, number] = [-97, 39.5]
+const NARROW_DESKTOP = 1280
 
 /** Room for the panels that float over the map on large screens. */
 const cameraPadding = () =>
   isDesktop()
-    ? { left: 505, right: 95, top: 60, bottom: 370 }
+    ? {
+        left: 95,
+        right: 505,
+        top: 60,
+        // The checkpoint panel needs a second row on narrower screens.
+        bottom: window.innerWidth < NARROW_DESKTOP ? 450 : 370,
+      }
     : { left: 40, right: 56, top: 64, bottom: 28 }
 
 export default function TripMap({
@@ -91,8 +98,10 @@ export default function TripMap({
       // On phones the page scrolls past the map, so moving it takes two fingers.
       cooperativeGestures: !isDesktop(),
     })
-    instance.addControl(new NavigationControl({ showCompass: false }), 'top-right')
-    instance.addControl(new AttributionControl({ compact: true }), 'top-right')
+    // Clear of the trip panel, which is on the right on large screens.
+    const corner = isDesktop() ? 'top-left' : 'top-right'
+    instance.addControl(new NavigationControl({ showCompass: false }), corner)
+    instance.addControl(new AttributionControl({ compact: true }), corner)
     if (isDesktop()) smoothMovement(instance)
     // Before any tile is drawn, so the neutral colours never show.
     instance.on('style.load', () => paintBase(instance))

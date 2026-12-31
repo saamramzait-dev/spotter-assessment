@@ -103,7 +103,7 @@ export function App() {
       </div>
 
       <main className="relative space-y-4 p-4 lg:pointer-events-none lg:z-10 lg:h-full">
-        <div className="space-y-5 lg:pointer-events-auto lg:max-h-full lg:w-[400px] lg:overflow-y-auto lg:rounded-2xl lg:border lg:bg-card lg:p-5 lg:shadow-2xl lg:shadow-black/15 dark:lg:shadow-black/40">
+        <div className="space-y-5 lg:pointer-events-auto lg:ml-auto lg:max-h-full lg:w-[400px] lg:overflow-y-auto lg:rounded-2xl lg:border lg:bg-card lg:p-5 lg:shadow-2xl lg:shadow-black/15 dark:lg:shadow-black/40">
           <header className="flex items-start justify-between gap-3">
             <div>
               <h1 className="text-xl font-semibold tracking-tight">Galeroute</h1>
@@ -149,7 +149,7 @@ export function App() {
         </div>
 
         {route && (
-          <div className="space-y-3 lg:pointer-events-auto lg:absolute lg:right-4 lg:bottom-4 lg:left-[432px]">
+          <div className="space-y-3 lg:pointer-events-auto lg:absolute lg:right-[432px] lg:bottom-4 lg:left-4">
             {isDesktop && forecastPanel}
             <CheckpointDock
               route={route}
