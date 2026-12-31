@@ -2,7 +2,7 @@
 
 Helps a truck driver choose the safest route based on forecast weather, load weight and travel time.
 
-**Stack:** React, TypeScript, Vite and Tailwind on the front; Django REST Framework on the back.
+**Stack:** React, TypeScript, Vite, Tailwind, shadcn/ui, Zustand, GSAP and MapLibre on the front; Django REST Framework on the back.
 **Data:** [openrouteservice](https://openrouteservice.org) for truck routes, [Open-Meteo](https://open-meteo.com) for forecasts.
 
 ## Run locally
@@ -45,4 +45,6 @@ cd frontend && pnpm lint && pnpm build
 | `backend/routing/trip_planner.py` | Joins the steps into one plan |
 | `backend/routing/route_finder.py` | Searches for alternative routes, with as few requests as possible |
 | `backend/routing/clients/` | The only code that talks to third-party APIs |
+| `frontend/src/schemas/` | Validation of every API response |
+| `frontend/src/types/` | All shared types |
 | `docs/DECISIONS.md` | Choices made where the brief is silent |
