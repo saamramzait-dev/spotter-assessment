@@ -294,3 +294,89 @@ def test_short_searches_are_not_sent(client: Client) -> None:
 
 def test_health(client: Client) -> None:
     assert client.get("/api/health/").json() == {"status": "ok"}
+
+
+CORRIDOR_URL = "/api/weather/corridor/"
+
+
+def corridor(**changes: Any) -> dict[str, Any]:  # noqa: ANN401
+    return {
+        "departure_at": (timezone.now() + timedelta(hours=2)).isoformat(),
+        "load_weight_lb": 42_000,
+        "positions": [[-105.0, 40.0], [-104.5, 40.0], [-104.0, 40.0]],
+        **changes,
+    }
+
+
+def post_corridor(client: Client, body: dict[str, Any]) -> Any:  # noqa: ANN401
+    return client.post(CORRIDOR_URL, json.dumps(body), content_type="application/json")
+
+
+@respx.mock
+def test_corridor_weather_covers_48_hours_and_follows_the_load_rules(client: Client) -> None:
+    weather = respx.get(FORECAST_URL).mock(side_effect=forecast(lambda _: 40))
+    body = corridor()
+
+    heavy = post_corridor(client, body).json()
+    light = post_corridor(client, body | {"load_weight_lb": 20_000}).json()
+
+    points = len(heavy["grid"]["cells"])
+    for name in ("wind_mph", "rain_in_per_hr", "snow_in_per_hr", "risk_rank"):
+        assert len(heavy[name]) == 49
+        assert {len(hour) for hour in heavy[name]} == {points}
+    # 40 mph is Severe above 40,000 lb and High below it.
+    assert {rank for hour in heavy["risk_rank"] for rank in hour} == {3}
+    assert {rank for hour in light["risk_rank"] for rank in hour} == {2}
+    # The second load reuses the forecast.
+    assert weather.call_count == math.ceil(points / 100)
+
+
+@respx.mock
+def test_corridor_weather_starts_at_departure(client: Client) -> None:
+    departure = timezone.now().replace(minute=30, second=0, microsecond=0) + timedelta(hours=3)
+
+    def rising_wind(request: httpx.Request) -> httpx.Response:
+        first = int(timezone.now().timestamp()) // 86400 * 86400
+        hours = [first + index * 3600 for index in range(96)]
+        wind = [(hour - departure.timestamp()) / 3600 for hour in hours]
+        zeros = [0.0] * 96
+        names = ("wind_gusts_10m", "rain", "showers", "snowfall")
+        series = {"time": hours, "wind_speed_10m": wind, **dict.fromkeys(names, zeros)}
+        count = len(request.url.params["latitude"].split(","))
+        return httpx.Response(200, json=[{"hourly": series}] * count)
+
+    respx.get(FORECAST_URL).mock(side_effect=rising_wind)
+
+    wind = post_corridor(client, corridor(departure_at=departure.isoformat())).json()["wind_mph"]
+
+    assert [hour[0] for hour in wind] == pytest.approx(list(range(49)))
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"positions": [[-105, 40]]}, "at least 2"),
+        ({"positions": [[-105, 40]] * 2001}, "no more than 2000"),
+        ({"positions": [[-105, 40], [10, 50]]}, "North America"),
+        ({"positions": [[-105, 40], ["x", 50]]}, "valid number"),
+        ({"load_weight_lb": 0}, "greater than or equal to 1"),
+        ({"departure_at": "2099-01-01T00:00:00Z"}, "next 12 days"),
+    ],
+)
+def test_bad_corridor_input_is_explained(
+    client: Client, changes: dict[str, Any], message: str
+) -> None:
+    response = post_corridor(client, corridor(**changes))
+
+    assert response.status_code == 400
+    assert message in response.json()["error"]["message"]
+
+
+@respx.mock
+def test_corridor_weather_failure_is_reported(client: Client) -> None:
+    respx.get(FORECAST_URL).respond(status_code=429, json={})
+
+    response = post_corridor(client, corridor())
+
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "rate_limited"

@@ -7,6 +7,7 @@ export const mix = (a: number, b: number, ratio: number) => a + (b - a) * ratio
 
 /** Height on a Web Mercator map, in radians. */
 export const mercatorY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + toRadians(lat) / 2))
+export const mercatorYToLat = (y: number) => (Math.atan(Math.sinh(y)) * 180) / Math.PI
 
 export function milesBetween([lon1, lat1]: LonLat, [lon2, lat2]: LonLat): number {
   const a =
@@ -56,4 +57,12 @@ function locate(line: MeasuredLine, share: number): { index: number; ratio: numb
 export function screenShare(line: MeasuredLine, share: number): number {
   const { index, ratio } = locate(line, share)
   return mix(line.screen[index - 1] ?? 0, line.screen[index] ?? 1, ratio)
+}
+
+/** The place at a share of a line's road distance. */
+export function pointAtShare(line: MeasuredLine, share: number): LonLat {
+  const { index, ratio } = locate(line, share)
+  const start = line.coordinates[index - 1] ?? [0, 0]
+  const end = line.coordinates[index] ?? start
+  return [mix(start[0], end[0], ratio), mix(start[1], end[1], ratio)]
 }
