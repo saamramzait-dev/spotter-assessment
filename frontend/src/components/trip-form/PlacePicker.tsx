@@ -40,7 +40,7 @@ export function PlacePicker({ id, label, value, error, onChange }: PlacePickerPr
           >
             <MapPin aria-hidden className="text-muted-foreground" />
             <span className={value ? 'truncate' : 'text-muted-foreground'}>
-              {value?.name ?? 'Search city or address'}
+              {value?.name ?? 'US city or address'}
             </span>
           </Button>
         </PopoverTrigger>
@@ -50,7 +50,7 @@ export function PlacePicker({ id, label, value, error, onChange }: PlacePickerPr
             <CommandInput
               value={text}
               onValueChange={setText}
-              placeholder="City, address or truck stop"
+              placeholder="US city, address or truck stop"
             />
             <CommandList aria-busy={isWaiting}>
               {message && (

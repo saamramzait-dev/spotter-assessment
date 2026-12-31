@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /** One list per hour from departure, in the order of `grid.cells`. */
-const hourlySchema = z.array(z.array(z.number())).length(49)
+const hourlySchema = z.array(z.array(z.number())).min(2)
 
 export const corridorWeatherSchema = z.object({
   grid: z.object({

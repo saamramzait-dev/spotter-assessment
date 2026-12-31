@@ -10,9 +10,10 @@ import { TripForm } from '@/components/trip-form/TripForm'
 import { TripSummary } from '@/components/trip-form/TripSummary'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { useIsDesktop } from '@/hooks/use-is-desktop'
+import { driveHours, hoursToForecast } from '@/lib/forecast-hours'
 import { worstCheckpointIndex } from '@/lib/risk'
 import { useForecastStore } from '@/stores/forecast-store'
-import type { TripFormValues, TripPlan, TripRequest } from '@/types'
+import type { TripFormValues, TripPlan, TripSearch } from '@/types'
 
 // The map library is large, so the form appears first.
 const TripMap = lazy(() => import('@/components/map/TripMap'))
@@ -35,7 +36,12 @@ export function App() {
   const [isEditing, setIsEditing] = useState(true)
   const [routeId, setRouteId] = useState<string | null>(null)
   const [checkpointIndex, setCheckpointIndex] = useState(0)
-  const { mutate, data: plan, variables: request, error, isPending } = useTripPlan()
+  const [lastSearch, setLastSearch] = useState<TripSearch | null>(null)
+  /** The last search that worked. It stays until another one does. */
+  const [results, setResults] = useState<(TripSearch & { plan: TripPlan }) | null>(null)
+  const { mutate, reset, error, isPending } = useTripPlan()
+  const plan = results?.plan
+  const request = results?.request
   const forecast = useCorridorForecast(plan, request)
   const isDesktop = useIsDesktop()
 
@@ -48,11 +54,13 @@ export function App() {
     setCheckpointIndex(worstCheckpointIndex(next.checkpoints))
   }
 
-  function compareRoutes(trip: TripRequest) {
-    mutate(trip, {
-      onSuccess: (result) => {
-        const first = result.recommended_route_id ?? result.routes[0]?.id
-        if (first) selectRoute(first, result)
+  function compareRoutes(search: TripSearch) {
+    setLastSearch(search)
+    mutate(search.request, {
+      onSuccess: (found) => {
+        setResults({ ...search, plan: found })
+        const first = found.recommended_route_id ?? found.routes[0]?.id
+        if (first) selectRoute(first, found)
         useForecastStore.getState().restart()
         setIsEditing(false)
         window.scrollTo({ top: 0 })
@@ -60,9 +68,19 @@ export function App() {
     })
   }
 
-  const forecastPanel = route && request && (
+  /** Leave the form as if it was never opened. Also gives up on a search that is still running. */
+  function backToResults() {
+    if (!results) return
+    reset()
+    setValues(results.values)
+    setIsEditing(false)
+  }
+
+  const forecastPanel = plan && route && request && (
     <ForecastPanel
       departureAt={request.departureAt}
+      hours={forecast.data ? forecast.data.views.risk.length - 1 : hoursToForecast(plan.routes)}
+      driveHours={driveHours(route)}
       isLoading={forecast.isFetching && !forecast.data}
       error={forecast.data ? null : forecast.error}
       onRetry={() => void forecast.refetch()}
@@ -88,9 +106,9 @@ export function App() {
         <div className="space-y-5 lg:pointer-events-auto lg:max-h-full lg:w-[400px] lg:overflow-y-auto lg:rounded-2xl lg:border lg:bg-card lg:p-5 lg:shadow-2xl lg:shadow-black/15 dark:lg:shadow-black/40">
           <header className="flex items-start justify-between gap-3">
             <div>
-              <h1 className="text-lg font-semibold tracking-tight">Weather-Aware Truck Routing</h1>
+              <h1 className="text-xl font-semibold tracking-tight">Haulcast</h1>
               <p className="mt-1 text-sm text-muted-foreground">
-                Find the safest route for your load and the weather ahead.
+                Weather-aware truck routing for your load and schedule.
               </p>
             </div>
             <ThemeToggle />
@@ -109,22 +127,23 @@ export function App() {
             <TripForm
               values={values}
               onChange={setValues}
-              onSubmit={compareRoutes}
+              onSubmit={(request) => compareRoutes({ request, values })}
               isPending={isPending}
+              onBack={results ? backToResults : undefined}
             />
           )}
 
           {!isDesktop && !isEditing && forecastPanel}
           {isPending && <ResultsSkeleton />}
-          {error && request && (
-            <ErrorMessage message={error.message} onRetry={() => compareRoutes(request)} />
+          {error && lastSearch && (
+            <ErrorMessage message={error.message} onRetry={() => compareRoutes(lastSearch)} />
           )}
-          {!isEditing && plan && request && routeId && (
+          {!isEditing && !isPending && results && routeId && (
             <RouteResults
-              plan={plan}
+              plan={results.plan}
               selectedRouteId={routeId}
               onSelectRoute={selectRoute}
-              onRetry={() => compareRoutes(request)}
+              onRetry={() => compareRoutes(results)}
             />
           )}
         </div>

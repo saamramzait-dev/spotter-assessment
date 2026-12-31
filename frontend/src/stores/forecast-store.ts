@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import type { ForecastState } from '@/types'
 
-export const FORECAST_HOURS = 48
 const START = { hour: 0, isPlaying: false }
 
 /**

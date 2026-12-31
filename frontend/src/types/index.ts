@@ -58,6 +58,8 @@ export type HeatmapShape = {
   weights: Float32Array
   fades: Float32Array
 }
+/** `heading` is in degrees clockwise from north. */
+export type TruckPlace = { position: LonLat; heading: number }
 export type WeatherScale = {
   label: string
   /** Values at the five evenly spaced stops of the scale. */
@@ -70,7 +72,7 @@ export type Heatmap = {
   remove: () => void
 }
 export type ForecastState = {
-  /** Hours after departure, 0 to 48. Not always whole. */
+  /** Hours after departure. Not always whole. */
   hour: number
   view: WeatherView
   isPlaying: boolean
@@ -81,13 +83,24 @@ export type ForecastState = {
 }
 export type ForecastPanelProps = {
   departureAt: Date
+  /** The slider's last hour. */
+  hours: number
+  /** How long the selected route takes. */
+  driveHours: number
   isLoading: boolean
   error: Error | null
   onRetry: () => void
 }
-export type ForecastSliderProps = { departureAt: Date; disabled: boolean }
-export type ScaleTicksProps = { labels: string[] }
-export type ForecastClockProps = { departureAt: Date; isLoading: boolean }
+export type ForecastSliderProps = {
+  departureAt: Date
+  hours: number
+  driveHours: number
+  disabled: boolean
+}
+/** `share` is the place along the scale, 0 to 1. */
+export type ScaleTick = { label: string; share: number }
+export type ScaleTicksProps = { ticks: ScaleTick[] }
+export type ForecastClockProps = { departureAt: Date; driveHours: number; isLoading: boolean }
 
 // Trip form
 export type TripFormValues = {
@@ -105,7 +118,11 @@ export type TripFormProps = {
   onChange: (values: TripFormValues) => void
   onSubmit: (request: TripRequest) => void
   isPending: boolean
+  /** Missing until there are results to go back to. */
+  onBack: (() => void) | undefined
 }
+/** A search as sent, with the form as it was filled in. */
+export type TripSearch = { request: TripRequest; values: TripFormValues }
 export type FormFieldProps = {
   id: string
   label: string

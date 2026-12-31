@@ -1,6 +1,6 @@
-import { ArrowUpDown, LoaderCircle, Route } from 'lucide-react'
+import { ArrowLeft, ArrowUpDown, LoaderCircle, Route } from 'lucide-react'
 import { useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, KeyboardEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -21,7 +21,7 @@ const FIELD_ORDER: TripFormField[] = [
   'interval',
 ]
 
-export function TripForm({ values, onChange, onSubmit, isPending }: TripFormProps) {
+export function TripForm({ values, onChange, onSubmit, isPending, onBack }: TripFormProps) {
   const [errors, setErrors] = useState<TripFormErrors>({})
   const formRef = useRef<HTMLFormElement>(null)
 
@@ -56,8 +56,25 @@ export function TripForm({ values, onChange, onSubmit, isPending }: TripFormProp
     if (firstInvalid) document.getElementById(firstInvalid)?.focus()
   }
 
+  function handleKey(event: KeyboardEvent) {
+    // An open list or calendar uses Escape to close itself first.
+    if (event.key === 'Escape' && !event.defaultPrevented) onBack?.()
+  }
+
   return (
-    <form ref={formRef} noValidate onSubmit={handleSubmit} className="space-y-4">
+    <form
+      ref={formRef}
+      noValidate
+      onSubmit={handleSubmit}
+      onKeyDown={handleKey}
+      className="space-y-4"
+    >
+      {onBack && (
+        <Button type="button" variant="ghost" className="-ml-2.5 h-11 lg:h-9" onClick={onBack}>
+          <ArrowLeft aria-hidden />
+          Back to results
+        </Button>
+      )}
       <div className="relative space-y-4">
         <PlacePicker
           id="origin"

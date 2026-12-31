@@ -7,7 +7,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from .clients.places import Place
-from .corridor_weather import CorridorWeather
+from .corridor_weather import MAX_HOURS, MIN_HOURS, CorridorWeather
 from .domain.geometry import simplify
 from .domain.models import Checkpoint, Coordinate, RiskLevel
 from .trip_planner import PlannedRoute, TripPlan, TripRequest
@@ -74,6 +74,7 @@ class TripRequestSerializer(DepartureSerializer):
 
 
 class CorridorRequestSerializer(DepartureSerializer):
+    hours = serializers.IntegerField(min_value=MIN_HOURS, max_value=MAX_HOURS)
     positions = serializers.ListField(
         child=serializers.ListField(child=serializers.FloatField(), min_length=2, max_length=2),
         min_length=2,

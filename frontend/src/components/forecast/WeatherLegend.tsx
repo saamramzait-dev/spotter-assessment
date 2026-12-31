@@ -14,7 +14,9 @@ export function WeatherLegend() {
           style={{ backgroundImage: legendGradient(view, useTheme()) }}
         />
         <div className="mt-1">
-          <ScaleTicks labels={ticks} />
+          <ScaleTicks
+            ticks={ticks.map((tick, index) => ({ label: tick, share: index / (ticks.length - 1) }))}
+          />
         </div>
       </div>
       {unit && <span className="mt-3">{unit}</span>}

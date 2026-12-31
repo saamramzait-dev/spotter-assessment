@@ -84,9 +84,28 @@
   --brand: #f0506a;
 }
 
+/* Registered as a colour, so scrollbars can fade in and out. */
+@property --scrollbar {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+  /* Thin scrollbars that show only where the pointer or the keyboard is. Touch screens keep their own. */
+  @media (hover: hover) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar) transparent;
+      transition: --scrollbar 200ms;
+    }
+    *:hover,
+    *:has(:focus-visible) {
+      --scrollbar: color-mix(in srgb, var(--muted-foreground) 55%, transparent);
+    }
   }
   html {
     @apply font-sans;
