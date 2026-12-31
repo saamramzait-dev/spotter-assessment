@@ -1,5 +1,5 @@
 [project]
-name = "haulcast-api"
+name = "galeroute-api"
 version = "0.1.0"
 description = "Truck routing scored against forecast weather"
 requires-python = ">=3.12,<3.13"
