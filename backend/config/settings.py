@@ -47,9 +47,9 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [],
     "DEFAULT_PERMISSION_CLASSES": [],
     "UNAUTHENTICATED_USER": None,
-    # Per visitor, so that nobody uses up the shared free quota.
+    # Per visitor. One trip uses up to eight routing requests from the shared free quota.
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
-    "DEFAULT_THROTTLE_RATES": {},
+    "DEFAULT_THROTTLE_RATES": {"trip-plan": "10/min", "places": "90/min"},
     "EXCEPTION_HANDLER": "routing.exception_handler.handle_exception",
 }
 
