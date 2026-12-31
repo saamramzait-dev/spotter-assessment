@@ -145,6 +145,11 @@ export type DatePickerProps = {
 export type TripSummaryProps = { plan: TripPlan; request: TripRequest; onEdit: () => void }
 
 // Results
+export type CollapsedPanelProps = {
+  plan: TripPlan
+  route: RouteOption
+  onExpand: () => void
+}
 export type RouteResultsProps = {
   plan: TripPlan
   selectedRouteId: string
@@ -178,6 +183,7 @@ export type TripMapProps = {
   forecast: CorridorForecast | null
   selectedRouteId: string | null
   selectedCheckpoint: number
+  isPanelCollapsed: boolean
   onSelectRoute: (id: string) => void
   onSelectCheckpoint: (index: number) => void
 }

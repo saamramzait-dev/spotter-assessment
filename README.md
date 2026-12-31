@@ -1,4 +1,4 @@
-# Haulcast
+# Galeroute
 
 Weather-aware truck routing. Helps a truck driver choose the safest route based on forecast weather, load weight and travel time.
 

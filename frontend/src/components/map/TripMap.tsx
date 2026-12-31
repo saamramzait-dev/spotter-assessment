@@ -18,25 +18,33 @@ import { useTheme } from '@/stores/theme-store'
 import type { Heatmap, TripMapProps } from '@/types'
 import { CheckpointPin } from './CheckpointPin'
 import { addHeatmap } from './heatmap-layer'
+import { easeInOut, smoothMovement } from './map-movement'
 import { MAP_STYLE_URL, paintBaseMap } from './map-style'
 import {
   addRouteLayers,
+  fadeCheckpoints,
   findTarget,
   paintRoutes,
   removeRouteLayers,
   selectRoute,
-  showCheckpoints,
 } from './route-layers'
 import { TruckPin } from './TruckPin'
 
 setWorkerUrl(workerUrl)
 
 const USA_CENTER: [number, number] = [-97, 39.5]
+const NARROW_DESKTOP = 1280
 
 /** Room for the panels that float over the map on large screens. */
-const cameraPadding = () =>
+const cameraPadding = (isPanelCollapsed: boolean) =>
   isDesktop()
-    ? { left: 505, right: 95, top: 60, bottom: 370 }
+    ? {
+        left: 95,
+        right: isPanelCollapsed ? 95 : 505,
+        top: 60,
+        // The checkpoint panel needs a second row on narrower screens.
+        bottom: window.innerWidth < NARROW_DESKTOP ? 450 : 370,
+      }
     : { left: 40, right: 56, top: 64, bottom: 28 }
 
 export default function TripMap({
@@ -44,6 +52,7 @@ export default function TripMap({
   forecast,
   selectedRouteId,
   selectedCheckpoint,
+  isPanelCollapsed,
   onSelectRoute,
   onSelectCheckpoint,
 }: TripMapProps) {
@@ -64,6 +73,8 @@ export default function TripMap({
     else if (found) onSelectRoute(found.routeId)
   })
   const updateCursor = useEffectEvent((target: Map, point: { x: number; y: number }) => {
+    // Looking up what is under the pointer can wait until the map stands still.
+    if (target.isMoving()) return
     const found = findTarget(target, point, plan?.routes ?? [])
     target.getCanvas().style.cursor = found ? 'pointer' : ''
   })
@@ -88,8 +99,11 @@ export default function TripMap({
       // On phones the page scrolls past the map, so moving it takes two fingers.
       cooperativeGestures: !isDesktop(),
     })
-    instance.addControl(new NavigationControl({ showCompass: false }), 'top-right')
-    instance.addControl(new AttributionControl({ compact: true }), 'top-right')
+    // Clear of the trip panel, which is on the right on large screens.
+    const corner = isDesktop() ? 'top-left' : 'top-right'
+    instance.addControl(new NavigationControl({ showCompass: false }), corner)
+    instance.addControl(new AttributionControl({ compact: true }), corner)
+    if (isDesktop()) smoothMovement(instance)
     // Before any tile is drawn, so the neutral colours never show.
     instance.on('style.load', () => paintBase(instance))
     instance.on('load', () => setMap(instance))
@@ -184,34 +198,42 @@ export default function TripMap({
     paintWeather()
   }, [map, theme])
 
-  // A route was chosen: colour it, glide to it and bring in its checkpoints.
+  // A route was chosen: colour it and bring in its checkpoints.
   useEffect(() => {
     if (!map || !selectedRoute) return
     selectRoute(map, selectedRoute)
     paint(map)
 
-    const bounds = new LngLatBounds()
-    selectedRoute.geometry.forEach((position) => bounds.extend(position))
-    map.fitBounds(bounds, { padding: cameraPadding(), duration: DURATION.draw * 1000 })
-
-    const total = selectedRoute.checkpoints.length
     if (prefersReducedMotion()) {
-      showCheckpoints(map, total)
+      fadeCheckpoints(map, 1)
       return
     }
-    const shown = { count: 0 }
-    showCheckpoints(map, 0)
+    const shown = { opacity: 0 }
+    fadeCheckpoints(map, 0)
     const tween = gsap.to(shown, {
-      count: total,
-      duration: DURATION.draw,
+      opacity: 1,
+      duration: DURATION.base,
+      delay: DURATION.quick,
       ease: 'none',
-      snap: 'count',
-      onUpdate: () => showCheckpoints(map, shown.count),
+      onUpdate: () => fadeCheckpoints(map, shown.opacity),
     })
     return () => {
       tween.kill()
     }
   }, [map, selectedRoute])
+
+  // Glide to the chosen route, and again when the panel gives or takes space.
+  useEffect(() => {
+    if (!map || !selectedRoute) return
+    const bounds = new LngLatBounds()
+    selectedRoute.geometry.forEach((position) => bounds.extend(position))
+    map.fitBounds(bounds, {
+      padding: cameraPadding(isPanelCollapsed),
+      duration: DURATION.draw * 1000,
+      easing: easeInOut,
+      linear: true,
+    })
+  }, [map, selectedRoute, isPanelCollapsed])
 
   // Move the pin to the chosen checkpoint.
   useEffect(() => {

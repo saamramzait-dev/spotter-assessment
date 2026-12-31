@@ -39,49 +39,49 @@
 /* Risk colours live in lib/risk.ts and map colours in components/map/map-style.ts. */
 :root {
   color-scheme: light;
-  --background: #eef5f3;
-  --foreground: #062a33;
+  --background: #f4f6fb;
+  --foreground: #0f1633;
   --card: #ffffff;
-  --card-foreground: #062a33;
+  --card-foreground: #0f1633;
   --popover: #ffffff;
-  --popover-foreground: #062a33;
-  --primary: #0b5563;
+  --popover-foreground: #0f1633;
+  --primary: #3b3fd8;
   --primary-foreground: #ffffff;
-  --secondary: #dcebe8;
-  --secondary-foreground: #062a33;
-  --muted: #e8f1ef;
-  --muted-foreground: #45656b;
-  --accent: #d9ebe7;
-  --accent-foreground: #062a33;
+  --secondary: #e6e9f8;
+  --secondary-foreground: #0f1633;
+  --muted: #eef1f9;
+  --muted-foreground: #56607e;
+  --accent: #e5e8fb;
+  --accent-foreground: #0f1633;
   --destructive: #b3202c;
-  --border: rgb(6 42 51 / 14%);
-  --input: rgb(6 42 51 / 24%);
-  --ring: #0b5563;
-  --brand: #f0506a;
+  --border: rgb(15 22 51 / 12%);
+  --input: rgb(15 22 51 / 22%);
+  --ring: #3b3fd8;
+  --brand: #3b3fd8;
   --radius: 0.625rem;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #04141a;
-  --foreground: #e8f5f2;
-  --card: #08212a;
-  --card-foreground: #e8f5f2;
-  --popover: #0b2a35;
-  --popover-foreground: #e8f5f2;
-  --primary: #8ee6cf;
-  --primary-foreground: #04231f;
-  --secondary: #103642;
-  --secondary-foreground: #e8f5f2;
-  --muted: #0e2f3a;
-  --muted-foreground: #93b5b8;
-  --accent: #14414e;
-  --accent-foreground: #e8f5f2;
+  --background: #0a0e1f;
+  --foreground: #eaedfb;
+  --card: #111731;
+  --card-foreground: #eaedfb;
+  --popover: #161d3c;
+  --popover-foreground: #eaedfb;
+  --primary: #98a4ff;
+  --primary-foreground: #0c1130;
+  --secondary: #1e2750;
+  --secondary-foreground: #eaedfb;
+  --muted: #192144;
+  --muted-foreground: #9ea9d0;
+  --accent: #26305f;
+  --accent-foreground: #eaedfb;
   --destructive: #ff8585;
-  --border: rgb(191 227 220 / 13%);
-  --input: rgb(191 227 220 / 22%);
-  --ring: #8ee6cf;
-  --brand: #f0506a;
+  --border: rgb(190 200 255 / 13%);
+  --input: rgb(190 200 255 / 22%);
+  --ring: #98a4ff;
+  --brand: #7b8bff;
 }
 
 /* Registered as a colour, so scrollbars can fade in and out. */
@@ -148,5 +148,5 @@
 }
 /* The "use two fingers" hint on phones. */
 :root .maplibregl-cooperative-gesture-screen {
-  background: rgb(4 20 26 / 80%);
+  background: rgb(10 14 31 / 80%);
 }
