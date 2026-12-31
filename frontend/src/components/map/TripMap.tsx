@@ -18,14 +18,15 @@ import { useTheme } from '@/stores/theme-store'
 import type { Heatmap, TripMapProps } from '@/types'
 import { CheckpointPin } from './CheckpointPin'
 import { addHeatmap } from './heatmap-layer'
+import { easeInOut, smoothMovement } from './map-movement'
 import { MAP_STYLE_URL, paintBaseMap } from './map-style'
 import {
   addRouteLayers,
+  fadeCheckpoints,
   findTarget,
   paintRoutes,
   removeRouteLayers,
   selectRoute,
-  showCheckpoints,
 } from './route-layers'
 import { TruckPin } from './TruckPin'
 
@@ -64,6 +65,8 @@ export default function TripMap({
     else if (found) onSelectRoute(found.routeId)
   })
   const updateCursor = useEffectEvent((target: Map, point: { x: number; y: number }) => {
+    // Looking up what is under the pointer can wait until the map stands still.
+    if (target.isMoving()) return
     const found = findTarget(target, point, plan?.routes ?? [])
     target.getCanvas().style.cursor = found ? 'pointer' : ''
   })
@@ -90,6 +93,7 @@ export default function TripMap({
     })
     instance.addControl(new NavigationControl({ showCompass: false }), 'top-right')
     instance.addControl(new AttributionControl({ compact: true }), 'top-right')
+    if (isDesktop()) smoothMovement(instance)
     // Before any tile is drawn, so the neutral colours never show.
     instance.on('style.load', () => paintBase(instance))
     instance.on('load', () => setMap(instance))
@@ -192,21 +196,25 @@ export default function TripMap({
 
     const bounds = new LngLatBounds()
     selectedRoute.geometry.forEach((position) => bounds.extend(position))
-    map.fitBounds(bounds, { padding: cameraPadding(), duration: DURATION.draw * 1000 })
+    map.fitBounds(bounds, {
+      padding: cameraPadding(),
+      duration: DURATION.draw * 1000,
+      easing: easeInOut,
+      linear: true,
+    })
 
-    const total = selectedRoute.checkpoints.length
     if (prefersReducedMotion()) {
-      showCheckpoints(map, total)
+      fadeCheckpoints(map, 1)
       return
     }
-    const shown = { count: 0 }
-    showCheckpoints(map, 0)
+    const shown = { opacity: 0 }
+    fadeCheckpoints(map, 0)
     const tween = gsap.to(shown, {
-      count: total,
-      duration: DURATION.draw,
+      opacity: 1,
+      duration: DURATION.base,
+      delay: DURATION.quick,
       ease: 'none',
-      snap: 'count',
-      onUpdate: () => showCheckpoints(map, shown.count),
+      onUpdate: () => fadeCheckpoints(map, shown.opacity),
     })
     return () => {
       tween.kill()
